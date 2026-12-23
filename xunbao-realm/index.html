@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>秘境寻宝 · 3D 奇珍藏宝阁</title>
+    <script type="module" crossorigin src="./assets/index-BX0qzRhp.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/three-DCl2v1OF.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-BbFmrLNu.css">
+  </head>
+  <body>
+    <div id="game-root">
+      <!-- 100% Full-bleed Live Three.js 3D Stage -->
+      <canvas id="scene-3d"></canvas>
+      <!-- Razor-sharp World-Projected Floating Numbers & 3D Node Nameplates -->
+      <canvas id="scene-overlay"></canvas>
+
+      <!-- Live 3D Title Overlay (transparent over live orbiting 3D floating island) -->
+      <section id="title-overlay" class="title-overlay">
+        <div class="title-crest">
+          <div class="title-kicker">3D 秘境掘宝 · 奇珍藏宝阁</div>
+          <h1 class="title-logo">秘境寻宝</h1>
+          <div class="title-divider">
+            <span class="divider-wing"></span>
+            <span class="divider-gem"></span>
+            <span class="divider-wing"></span>
+          </div>
+          <p class="title-tagline">破岩探秘境，聚宝满华阁</p>
+        </div>
+
+        <div class="title-footer">
+          <button id="btn-enter-game" class="game-btn game-btn-hero">
+            <span class="btn-ico" data-ico="pickaxe"></span>
+            <span class="btn-label">踏入秘境</span>
+          </button>
+          <div id="title-continue-note" class="title-note hidden"></div>
+        </div>
+      </section>
+
+      <!-- Minimal Floating Game HUD (visible after entering game) -->
+      <div id="hud-layer" class="hud-layer hidden">
+        <!-- Top-Left: Sculpted Coin Medallion & Passive Income Ribbon -->
+        <div class="hud-top-left">
+          <div class="coin-plaque">
+            <span class="coin-medallion" data-ico="coin"></span>
+            <span id="hud-coins" class="coin-val">0</span>
+          </div>
+          <div class="rate-ribbon">
+            <span class="rate-dot"></span>
+            <span id="hud-rate">+0/秒</span>
+          </div>
+        </div>
+
+        <!-- Top-Right: Tactile Brass Utility Medallions -->
+        <div class="hud-top-right">
+          <button id="btn-rush-badge" class="rush-chip hidden" title="财神巡阁收益 3 倍">
+            <span class="btn-ico" data-ico="crown"></span>
+            <span id="hud-rush-text">×3 03:00</span>
+          </button>
+          <button id="btn-sound" class="brass-round" aria-label="音效开关">
+            <span class="btn-ico" data-ico="soundOn"></span>
+          </button>
+          <button id="btn-settings" class="brass-round" aria-label="设置">
+            <span class="btn-ico" data-ico="gear"></span>
+          </button>
+        </div>
+
+        <!-- Active Run Floating Bar (appears ONLY while digging!) -->
+        <div id="dig-run-hud" class="dig-run-hud hidden">
+          <div id="dig-timer-badge" class="timer-badge">
+            <span class="btn-ico" data-ico="hourglass"></span>
+            <span id="hud-timer">14.0秒</span>
+          </div>
+          <div class="run-sub-row">
+            <div class="run-pill">
+              <span class="btn-ico sm" data-ico="coin"></span>
+              <span id="hud-run-coins">+0</span>
+            </div>
+            <div class="run-pill">
+              <span class="btn-ico sm" data-ico="chest"></span>
+              <span id="hud-run-found">0 宝</span>
+            </div>
+            <div id="hud-combo-pill" class="combo-pill hidden">连击 ×2</div>
+          </div>
+        </div>
+
+        <!-- Subtle Touch Hint During Start of Dig -->
+        <div id="dig-touch-hint" class="dig-touch-hint hidden">按住并滑动矿层，挥镐破岩寻宝</div>
+
+        <!-- Mode-Specific Top Context Ribbon (Vault / Orrery) -->
+        <div id="mode-banner" class="mode-banner hidden">
+          <div id="mode-banner-title" class="mode-banner-title">黄金奇珍阁</div>
+          <div id="mode-banner-sub" class="mode-banner-sub">拖动旋转 3D 宝阁 · 点击展台鉴宝</div>
+        </div>
+
+        <!-- Optional Rewarded Boost Medallions (Right side in Vault mode only) -->
+        <div id="vault-boost-rail" class="vault-boost-rail hidden">
+          <button id="btn-ad-rush" class="wax-ticket">
+            <span class="wax-ico" data-ico="crown"></span>
+            <span class="wax-meta">
+              <strong>财神 ×3</strong>
+              <small id="rush-btn-sub">3分钟收益翻三倍</small>
+            </span>
+          </button>
+          <button id="btn-ad-grant" class="wax-ticket gold">
+            <span class="wax-ico" data-ico="coin"></span>
+            <span class="wax-meta">
+              <strong>商行赞助</strong>
+              <small id="grant-btn-sub">+120 金币</small>
+            </span>
+          </button>
+        </div>
+
+        <!-- Bottom Floating Context Area -->
+        <div id="bottom-zone" class="bottom-zone">
+          <!-- Pit Idle: Concise Gameplay Goal Cue -->
+          <button id="switch-game" class="hunt-btn">切换到限时挖矿</button>
+          <div id="pit-goal-pill" class="pit-goal-pill">本层暗藏 3 件宝物 · 按住矿块滑动破岩</div>
+
+          <!-- Pit Idle: Compact Realm Switcher Ribbon -->
+          <div id="realm-ribbon" class="realm-ribbon">
+            <button id="btn-realm-prev" class="ribbon-arrow" aria-label="上一秘境">
+              <span class="btn-ico sm" data-ico="chevronLeft"></span>
+            </button>
+            <button id="btn-realm-open" class="ribbon-center">
+              <span id="realm-name" class="ribbon-title">翡翠秘谷</span>
+              <span id="realm-progress" class="ribbon-sub">奇珍 0/4</span>
+            </button>
+            <button id="btn-realm-next" class="ribbon-arrow" aria-label="下一秘境">
+              <span class="btn-ico sm" data-ico="chevronRight"></span>
+            </button>
+          </div>
+
+          <!-- Vault Pedestal Detail Scroll (appears when tapping a 3D pedestal) -->
+          <div id="vault-inspect-card" class="parchment-drawer hidden">
+            <button id="btn-close-inspect" class="drawer-close" aria-label="关闭">
+              <span class="btn-ico sm" data-ico="close"></span>
+            </button>
+            <div class="drawer-head">
+              <span id="inspect-rarity" class="rarity-seal">珍稀</span>
+              <strong id="inspect-name" class="drawer-title">森林之心</strong>
+              <span id="inspect-stars" class="drawer-stars"></span>
+            </div>
+            <button id="photo" class="hunt-btn">鉴赏留影</button><p id="inspect-lore" class="drawer-desc"></p>
+            <div class="drawer-foot">
+              <span id="inspect-rate" class="drawer-stat"></span>
+              <span id="inspect-count" class="drawer-substat"></span>
+            </div>
+          </div>
+
+          <!-- Orrery Selected Node Forge Bar -->
+          <div id="orrery-forge-card" class="parchment-drawer hidden">
+            <div class="forge-main">
+              <div class="drawer-head">
+                <span id="skill-branch-tag" class="rarity-seal">灵镐</span>
+                <strong id="skill-name" class="drawer-title">寻宝灵镐</strong>
+                <span id="skill-level" class="forge-lv">Lv.0 / 8</span>
+              </div>
+              <p id="skill-desc" class="drawer-desc"></p>
+              <div id="skill-effect" class="forge-effect"></div>
+            </div>
+            <button id="btn-buy-skill" class="game-btn game-btn-gold forge-btn">
+              <span class="btn-ico sm" data-ico="coin"></span>
+              <span id="btn-buy-skill-text">18</span>
+            </button>
+          </div>
+
+          <!-- Main Floating Tactile Action Dock (Zero SaaS Tab Bar!) -->
+          <div id="action-dock" class="action-dock">
+            <button id="btn-go-vault" class="dock-medallion">
+              <span class="medallion-ico" data-ico="chest"></span>
+              <span class="medallion-label">藏宝阁</span>
+              <span id="badge-vault-count" class="medallion-badge">0/16</span>
+            </button>
+
+            <button id="btn-primary-action" class="game-btn game-btn-primary">
+              <span id="primary-action-ico" class="btn-ico" data-ico="pickaxe"></span>
+              <span id="primary-action-label" class="btn-label">出发寻宝</span>
+            </button>
+
+            <button id="btn-go-orrery" class="dock-medallion">
+              <span class="medallion-ico" data-ico="orrery"></span>
+              <span class="medallion-label">宝具星盘</span>
+              <span id="badge-skill-dot" class="medallion-dot hidden"></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Modal Backdrop & Tactile Handcrafted Game Plaques -->
+      <div id="modal-backdrop" class="modal-backdrop hidden">
+        <!-- 1. Settlement Plaque -->
+        <div id="modal-settlement" class="game-plaque hidden">
+          <div class="plaque-crest">寻宝满载归来</div>
+          <div id="settle-realm-name" class="plaque-subtitle">翡翠秘谷</div>
+
+          <div class="plaque-stats">
+            <div class="p-stat">
+              <span class="p-stat-label">本局掘金</span>
+              <strong id="settle-dig-coins" class="p-stat-val gold">+0</strong>
+            </div>
+            <div class="p-stat">
+              <span class="p-stat-label">宝阁同期收益</span>
+              <strong id="settle-vault-coins" class="p-stat-val jade">+0</strong>
+            </div>
+            <div class="p-stat">
+              <span class="p-stat-label">矿床清扫</span>
+              <strong id="settle-clear" class="p-stat-val">0%</strong>
+            </div>
+          </div>
+
+          <div class="plaque-section-label">本局起出宝物</div>
+          <div id="settle-treasures" class="treasure-strip"></div>
+
+          <div class="plaque-actions">
+            <button id="btn-settle-double" class="game-btn game-btn-gold full">
+              <span class="btn-ico sm" data-ico="playAd"></span>
+              <span id="btn-settle-double-text">观看激励视频 · 收益 ×2</span>
+            </button>
+            <div class="plaque-row-2">
+              <button id="btn-settle-orrery" class="game-btn game-btn-wood">淬炼宝具</button>
+              <button id="btn-settle-again" class="game-btn game-btn-emerald">再探一次</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Overtime Rescue Plaque -->
+        <div id="modal-overtime" class="game-plaque hidden">
+          <div class="plaque-crest amber">宝物近在咫尺</div>
+          <p class="plaque-copy">矿层下方已有奇珍露出一角，是否激发秘境灵灯追加 <strong>10 秒</strong> 继续破岩？</p>
+          <div class="plaque-actions">
+            <button id="btn-overtime-watch" class="game-btn game-btn-gold full">
+              <span class="btn-ico sm" data-ico="playAd"></span>
+              <span>观看激励视频 · 延时 +10秒</span>
+            </button>
+            <button id="btn-overtime-skip" class="game-btn game-btn-wood full">直接结算本局</button>
+          </div>
+        </div>
+
+        <!-- 3. Offline Vault Earnings Plaque -->
+        <div id="modal-offline" class="game-plaque hidden">
+          <div class="plaque-crest">藏宝阁离线聚宝</div>
+          <p id="offline-desc" class="plaque-copy"></p>
+          <div class="offline-loot">
+            <span class="btn-ico" data-ico="coin"></span>
+            <strong id="offline-amount">+0</strong>
+          </div>
+          <div class="plaque-actions">
+            <button id="btn-offline-double" class="game-btn game-btn-gold full">
+              <span class="btn-ico sm" data-ico="playAd"></span>
+              <span>观看激励视频 · 双倍领取</span>
+            </button>
+            <button id="btn-offline-claim" class="game-btn game-btn-wood full">普通领取</button>
+          </div>
+        </div>
+
+        <!-- 4. Realm Selector Plaque -->
+        <div id="modal-realms" class="game-plaque hidden">
+          <button id="btn-realms-close" class="drawer-close" aria-label="关闭">
+            <span class="btn-ico sm" data-ico="close"></span>
+          </button>
+          <div class="plaque-crest">四大寻宝秘境</div>
+          <div id="realms-list" class="realms-list"></div>
+        </div>
+
+        <!-- 5. Settings Plaque -->
+        <div id="modal-settings" class="game-plaque hidden">
+          <button id="btn-settings-close" class="drawer-close" aria-label="关闭">
+            <span class="btn-ico sm" data-ico="close"></span>
+          </button>
+          <div class="plaque-crest">秘境设置</div>
+          <div class="setting-rows">
+            <label class="setting-row">
+              <span>游戏音效</span>
+              <input id="opt-sound" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>秘境配乐</span>
+              <input id="opt-bgm" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>破岩震感</span>
+              <input id="opt-shake" type="checkbox" checked />
+            </label>
+          </div>
+          <div id="ad-provider-note" class="plaque-footnote"></div>
+          <div class="plaque-actions">
+            <button id="btn-reset-save" class="game-btn game-btn-crimson full">清空存档重新开始</button>
+          </div>
+        </div>
+
+        <!-- 6. Mock Rewarded Video Ad Player (Web Preview Only) -->
+        <div id="modal-ad" class="game-plaque ad-plaque hidden">
+          <div class="plaque-crest">TapTap 激励视频演示</div>
+          <h3 id="ad-title" class="ad-title">寻宝收益翻倍</h3>
+          <p id="ad-desc" class="plaque-copy"></p>
+          <div class="ad-track">
+            <div id="ad-progress-bar" class="ad-track-fill"></div>
+          </div>
+          <div id="ad-countdown" class="ad-countdown">还剩 3 秒可领取奖励…</div>
+          <div class="plaque-actions">
+            <button id="btn-ad-cancel" class="game-btn game-btn-wood full">放弃奖励并关闭</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subtle Game Toast -->
+      <div id="toast" class="game-toast hidden"></div>
+    </div>
+
+  <section id="hunt-panel" hidden>
+  <div class="hunt-objective">
+    <span id="footprint" aria-hidden="true"></span>
+    <strong id="target"></strong>
+    <span id="condition"></span>
+    <span id="par"></span>
+    <button id="rules" aria-label="寻宝手记">?</button>
+  </div>
+  <div id="feedback" role="status"></div>
+  <div class="tools">
+    <button data-tool="pick" aria-label="精凿">
+      <svg viewBox="0 0 72 72" aria-hidden="true">
+        <g transform="rotate(38 36 36)">
+          <path fill="#92b2c8" d="M30 27h12v29l-6 12-6-12Z"/>
+          <path fill="#f5ffff" stroke="none" d="M32 32h4v32l-4-9Z"/>
+          <path fill="#904128" d="M26 9Q36 3 46 9l-2 22H28Z"/>
+          <path stroke="#ec9951" d="M30 12l2 14m3-15 1 11"/>
+          <path fill="#fabc53" d="M24 6h24v7H24zm2 21h20v8H26z"/>
+          <path stroke="#fff2a4" d="M28 8h13M29 30h9"/>
+        </g>
+        <path fill="#fff5a1" stroke-width="1.5" d="m17 21 2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/>
+      </svg>精凿
+    </button>
+    <button data-tool="scan" aria-label="探测，消耗2体力">
+      <svg viewBox="0 0 72 72" aria-hidden="true">
+        <circle cx="52" cy="14" r="8" fill="#e69e41"/>
+        <circle cx="34" cy="40" r="26" fill="#ae5c28"/>
+        <circle cx="34" cy="36" r="26" fill="#ffcf68"/>
+        <circle cx="34" cy="36" r="20" fill="#195064"/>
+        <path fill="#38899b" stroke="none" d="M17 36a17 17 0 0 1 33-6L21 46z"/>
+        <path stroke="#fff0ba" stroke-width="2" d="M34 19v4m0 26v4M17 36h4m26 0h4"/>
+        <path fill="#fff5ce" stroke-width="2" d="M24 51l4-19 16-11-4 19Z"/>
+        <path fill="#ff6146" stroke-width="2" d="m28 32 16-11-4 19Z"/>
+        <circle cx="34" cy="36" r="3" fill="#ffe278" stroke-width="2"/>
+      </svg>探测 <i>−2</i>
+    </button>
+    <button data-tool="hammer" aria-label="重锤，消耗1体力">
+      <svg viewBox="0 0 72 72" aria-hidden="true">
+        <g transform="rotate(37 36 36)">
+          <rect x="30" y="19" width="12" height="50" rx="4" fill="#b35930"/>
+          <path stroke="#ffad57" d="M33 32v23"/>
+          <path fill="#f0a43d" d="M29 58h14v7H29Z"/>
+          <path fill="#63778c" d="M11 9h50v23H11Z"/>
+          <path fill="#b1cede" stroke="none" d="M12 11h48v8H12Z"/>
+          <path fill="#94aabb" d="M8 7h10v27H8zm46 0h10v27H54z"/>
+          <path fill="#efac46" d="M29 7h14v27H29Z"/>
+          <path stroke="#fffada" d="M11 11h4m42 0h4m-30 0h8"/>
+          <circle cx="36" cy="21" r="3" fill="#fff1a2" stroke-width="2"/>
+        </g>
+      </svg>重锤 <i>−1</i>
+    </button>
+    <button id="leave">
+      <svg viewBox="0 0 72 72" aria-hidden="true">
+        <path fill="#ac6033" d="M31 7h8v57h-8z"/>
+        <path fill="#ed9846" d="M7 17h44l15 13-15 14H7l4-13z"/>
+        <path stroke="#ffce74" d="M12 20h37l10 9"/>
+        <path stroke="#9b5029" stroke-width="2" d="M14 38h9m16 2h10M14 25h7"/>
+        <path fill="#fff5ce" stroke-width="2" d="M22 26h15v-6l15 10-15 11v-7H22Z"/>
+        <path fill="#87b955" d="M36 65Q20 65 19 51q11 1 17 14Zm1 0q1-15 15-17-2 14-15 17Z"/>
+      </svg>撤离
+    </button>
+  </div>
+</section>
+<dialog id="manual"><h3>寻宝手记</h3>
+<p>金数是到目标左上格的最少步数，斜走也算一步。数字会随目标切换。比如金 1 表示目标左上格就在周围八格。四角安全，探测另外两角可以锁定坐标。</p>
+<p>红数是周围八格的毒气陷阱总数，含已踩过的。探测不破岩，× 标出本格陷阱。误挖毒气额外扣 4 体力，青晶补 4。</p>
+<p>精凿浅岩扣 1、深色厚岩扣 3。重锤只扣 1，击中宝物每格损伤 30%，按完整度结算赏金。工具用完回到精凿。</p>
+<p>挖齐一件回 2 体力，首件自动保险。体力归零损失一半本局金币和未保险宝物。主动撤离全部入阁。</p>
+<p>步数不超过两件宝物总格数加 1（最多 9 步），双宝完好、无踩陷阱撤离，第二件获星辉。每种星辉使探索初始体力 +1，上限 +4。探测也计步。</p>
+<button class="hunt-btn" onclick="this.parentElement.close()">继续探索</button></dialog>
+<dialog id="portrait"><canvas width="900" height="1200"></canvas><a class="hunt-btn">保存 PNG</a> <button class="hunt-btn" onclick="this.parentElement.close()">关闭</button></dialog>
+</body>
+</html>
